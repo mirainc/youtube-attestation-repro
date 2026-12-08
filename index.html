@@ -1,11 +1,22 @@
 <!doctype html>
 <!-- Minimal repro: YouTube's official IFrame Player API only. No wrapper library. -->
-<html><body style="margin:0;background:#000"><div id="player"></div>
+<html><head><meta charset="utf-8"><title>YouTube IFrame embed: onError 5 after ~45 s on Linux</title></head>
+<body style="margin:0;background:#000;color:#ddd;font:14px/1.5 monospace">
+<div id="player"></div>
+<pre id="log" style="margin:0;padding:8px 12px;white-space:pre-wrap"></pre>
 <script>
+  // Open this page in Google Chrome on Linux with a fresh profile (or a guest window).
+  // An affected session stops at about 45 s and logs "onError 5". Add ?v=<id> to play another video.
   const params = new URLSearchParams(location.search);
   const videoId = params.get('v') || 'Q2CW9TZ81wo'; // any public video longer than 2 minutes
   const start = Date.now();
-  const log = (msg) => console.log(`REPRO ${((Date.now() - start) / 1000).toFixed(1)}s ${msg}`);
+  const out = document.getElementById('log');
+  const log = (msg) => {
+    const line = `REPRO ${((Date.now() - start) / 1000).toFixed(1)}s ${msg}`;
+    console.log(line);
+    out.textContent += line.slice(6) + '\n';
+  };
+  log(`start ${new Date().toISOString()} video ${videoId}`);
   let player;
   window.onYouTubeIframeAPIReady = () => {
     player = new YT.Player('player', {

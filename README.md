@@ -4,7 +4,7 @@ A minimal reproduction using only YouTube's official IFrame Player API (`https:/
 
 ## The problem
 
-Since about 2026-12-02 00:30 UTC, the embedded player stops on some Linux clients after about 45 seconds of playback, then fires `onError` with code `5`.
+Since 2026-12-02, the embedded player stops on some Linux clients after about 45 seconds of playback, then fires `onError` with code `5`.
 
 - Between 1 in 4 and 1 in 2 fresh browser profiles are affected in our runs. The rest play normally.
 - An affected profile stays affected, on every video.
@@ -21,13 +21,22 @@ We read a field from each `googlevideo.com/videoplayback` response body: UMP par
 
 ## Reproduce
 
+### In a browser
+
+Open **https://mirainc.github.io/youtube-attestation-repro/** in Google Chrome on Linux, in a fresh profile or a guest window. The page logs the player's events under the video. An affected session stops at about 45 s and logs `onError 5`; an unaffected one plays on. Try several fresh profiles, since only some are affected. It does not reproduce on macOS or Windows. Add `?v=<id>` to play another video.
+
+The session's `cpn` (playback session ID) is shown as **CPN** in the player's right-click *Stats for nerds* panel.
+
+### Scripted, with fresh profiles
+
 Needs Docker. The images are `linux/amd64`.
 
     ./run.sh chrome 6      # Google Chrome stable on Linux, 6 fresh profiles
     ./run.sh electron 6    # Electron 28.1.2 (Chromium 120), our production runtime
     VIDEO=<id> ./run.sh    # any other public video (default: Q2CW9TZ81wo)
+    PAGE=<url> ./run.sh    # another copy of index.html (default: the GitHub Pages one)
 
-Each attempt plays `index.html` for 90 s with an empty browser profile and logs the `cpn` of each stream request. An affected attempt looks like this:
+Each attempt plays the published `index.html` for 90 s with an empty browser profile and logs the `cpn` of each stream request. An affected attempt looks like this:
 
     == attempt 4: AFFECTED
     REPRO userAgent Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
@@ -52,8 +61,8 @@ Across two Chrome runs on 2026-12-08, 4 of 10 fresh profiles stopped at 45–46 
 
 | File | Purpose |
 |---|---|
-| `index.html` | The embed: `YT.Player` with `autoplay`, `mute` and `origin` set; logs state changes and errors |
-| `chrome/chrome.js` | Plays `index.html` in Google Chrome stable (not headless, under Xvfb) and prints each stream response's protection status |
+| `index.html` | The embed, published on GitHub Pages: `YT.Player` with `autoplay`, `mute` and `origin` set; logs state changes and errors on the page |
+| `chrome/chrome.js` | Plays the published page in Google Chrome stable (not headless, under Xvfb) and prints each stream response's protection status |
 | `main.js` | The same, in Electron 28.1.2 |
 | `run.sh` | Runs N fresh profiles and counts the affected ones |
 
@@ -67,4 +76,4 @@ Across two Chrome runs on 2026-12-08, 4 of 10 fresh profiles stopped at 45–46 
 
 ## Production context
 
-The same failure appears on physical Linux x86-64 signage players at customer sites, with no emulation or automation, where the embed runs on an HTTPS page. About a third of our players have been affected since 2026-12-02. This repo serves the page from `localhost` only to stay self-contained.
+The same failure appears on physical Linux x86-64 signage players at customer sites, with no emulation or automation, where the embed runs on an HTTPS page. About a third of our players have been affected since 2026-12-02. The embed sends its page's HTTPS address as the `Referer`, with the default `strict-origin-when-cross-origin` policy.

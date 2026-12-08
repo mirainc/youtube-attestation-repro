@@ -5,5 +5,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends xvfb xauth wget
 WORKDIR /repro
 COPY chrome/package.json .
 RUN npm install --no-audit --no-fund
-COPY index.html chrome/chrome.js chrome/ump.js ./
+COPY chrome/chrome.js chrome/ump.js ./
 ENTRYPOINT ["xvfb-run","-a","-s","-screen 0 1920x1080x24","node","chrome.js"]

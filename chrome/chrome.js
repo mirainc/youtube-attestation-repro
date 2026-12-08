@@ -1,13 +1,12 @@
 // Same page as the Electron repro, played in Google Chrome stable on Linux (not headless).
 // Prints the player's events and each streaming response's STREAM_PROTECTION_STATUS.
 const puppeteer = require('puppeteer-core');
-const http = require('http'), fs = require('fs'), path = require('path');
 const SECONDS = Number(process.env.SECONDS || 90), VIDEO = process.env.VIDEO || '';
-const page_ = fs.readFileSync(path.join(__dirname, 'index.html'));
+// index.html as published on GitHub Pages, so the embed sends a real HTTPS Referer.
+const PAGE = process.env.PAGE || 'https://mirainc.github.io/youtube-attestation-repro/';
 const { umpParts } = require('./ump');
 
 (async () => {
-  const server = http.createServer((req, res) => { res.setHeader('content-type', 'text/html'); res.end(page_); }).listen(8099, '127.0.0.1');
   const browser = await puppeteer.launch({
     executablePath: '/usr/bin/google-chrome', headless: false, userDataDir: '/profile',
     args: ['--no-sandbox', '--password-store=basic', '--autoplay-policy=no-user-gesture-required', '--window-size=1280,800', '--no-first-run'],
@@ -27,8 +26,8 @@ const { umpParts } = require('./ump');
       console.log(`REPRO stream response rn=${q.get('rn')} cpn=${q.get('cpn')} protectionStatus=${s ? s.data[1] : '-'} mediaChunks=${parts.filter((x) => x.type === 21).length}`);
     } catch (_) { /* body not kept for some responses */ }
   });
-  await page.goto(`http://localhost:8099/${VIDEO ? '?v=' + VIDEO : ''}`);
+  await page.goto(`${PAGE}${VIDEO ? '?v=' + VIDEO : ''}`);
   console.log(`REPRO start ${new Date().toISOString()}`);
   await new Promise((r) => setTimeout(r, SECONDS * 1000));
-  await browser.close(); server.close();
+  await browser.close();
 })();

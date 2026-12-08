@@ -3,5 +3,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends xvfb xauth libg
 WORKDIR /repro
 COPY package.json .
 RUN npm install --no-audit --no-fund
-COPY index.html main.js ./
+COPY main.js ./
 ENTRYPOINT ["xvfb-run","-a","-s","-screen 0 1920x1080x24","./node_modules/electron/dist/electron","--no-sandbox","--user-data-dir=/profile","."]

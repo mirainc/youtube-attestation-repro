@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Usage: [VIDEO=<id>] ./run.sh [chrome|electron] [attempts]
+# Usage: [VIDEO=<id>] [PAGE=<url>] ./run.sh [chrome|electron] [attempts]
 # Each attempt plays the embed for 90 s as a brand-new YouTube visitor (empty browser profile).
 # An affected visitor shows protectionStatus=2, then protectionStatus=3 mediaChunks=0, then onError 5.
 set -euo pipefail; cd "$(dirname "$0")"
@@ -13,7 +13,7 @@ docker build --platform linux/amd64 -q -f "$dockerfile" -t "$image" . >/dev/null
 affected=0
 for n in $(seq 1 "$attempts"); do
   rm -rf profile-try; mkdir profile-try
-  out=$(docker run --rm --init --platform linux/amd64 --shm-size=1g -e VIDEO="${VIDEO:-}" -v "$PWD/profile-try:/profile" "$image" 2>/dev/null | grep '^REPRO' || true)
+  out=$(docker run --rm --init --platform linux/amd64 --shm-size=1g -e VIDEO="${VIDEO:-}" -e PAGE="${PAGE:-}" -v "$PWD/profile-try:/profile" "$image" 2>/dev/null | grep '^REPRO' || true)
   if ! grep -q 'protectionStatus' <<<"$out"; then
     echo "== attempt $n: ERROR, no stream responses (check Docker and the network)"; continue
   fi
