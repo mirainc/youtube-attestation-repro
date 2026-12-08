@@ -1,0 +1,1 @@
+{ "name": "yt-attestation-repro", "version": "1.0.0", "private": true, "main": "main.js", "dependencies": { "electron": "28.1.2" } }
